@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eu te amo 💘</title>
+  <meta name="description" content="Uma pequena surpresa pra você: um coração que bate, explode em confetes e revela: Eu te amo." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#ff4d6d;
+      --bg1:#ffe1ec;
+      --bg2:#ffd1e8;
+      --text:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:grid;
+      place-items:center;
+    }
+    .wrap{
+      min-height:100%;
+      width:100%;
+      display:grid;
+      place-items:center;
+      gap:24px;
+      padding:24px;
+      text-align:center;
+    }
+
+    /* Coração em CSS (quadrado + dois círculos, rotacionado) */
+    .heart{
+      position:relative;
+      width:140px;
+      height:140px;
+      transform: rotate(-45deg) scale(1);
+      background: var(--pink);
+      border-radius: 12px;
+      box-shadow: 0 15px 30px rgba(255,77,109,.35);
+      will-change: transform, opacity;
+    }
+    .heart::before,
+    .heart::after{
+      content:"";
+      position:absolute;
+      width:140px; height:140px;
+      background: var(--pink);
+      border-radius:50%;
+    }
+    .heart::before{ top:-70px; left:0; }
+    .heart::after { left:70px; top:0; }
+
+    @keyframes beat {
+      0%, 100% { transform: rotate(-45deg) scale(1); }
+      25%      { transform: rotate(-45deg) scale(1.12); }
+      50%      { transform: rotate(-45deg) scale(1); }
+      75%      { transform: rotate(-45deg) scale(1.18); }
+    }
+    .pulse { animation: beat 1s ease-in-out infinite; }
+
+    .explode{
+      transform: rotate(-45deg) scale(0);
+      opacity:0;
+      transition: transform 500ms ease, opacity 400ms ease;
+    }
+
+    #message{
+      font-family: "Great Vibes", cursive;
+      font-size: clamp(40px, 8vw, 84px);
+      color: var(--text);
+      text-shadow: 0 4px 18px rgba(0,0,0,.25);
+      letter-spacing: 1px;
+      opacity:0;
+      transition: opacity 600ms ease;
+      min-height: 1em;
+      user-select: none;
+    }
+    #message.visible{ opacity:1; }
+
+    .btn{
+      appearance:none; border:0; cursor:pointer;
+      padding:12px 18px; border-radius:999px;
+      background:#ff5fa2; color:white; font-weight:600;
+      box-shadow: 0 8px 16px rgba(255,95,162,.35);
+      transform: translateZ(0);
+    }
+    .btn:disabled{ opacity:.6; cursor:default; }
+    .btn.show{ display:inline-block; }
+    .btn.hidden{ display:none; }
+
+    /* Respeita preferências de movimento reduzido */
+    @media (prefers-reduced-motion: reduce){
+      .pulse{ animation:none; }
+      .explode{ transition:none; }
+    }
+
+    /* Canvas dos confetes ocupa a tela toda (lib já injeta) */
+    canvas.confetti-canvas{
+      position:fixed; inset:0; width:100% !important; height:100% !important; pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap" aria-live="polite">
+    <div id="heart" class="heart" aria-label="Coração animado"></div>
+    <h1 id="message" aria-label="Mensagem de amor"></h1>
+    <button id="replay" class="btn hidden" type="button" aria-label="Recomeçar animação">Recomeçar 💞</button>
+  </main>
+
+  <!-- Lib leve para confetes -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    const heart   = document.getElementById('heart');
+    const message = document.getElementById('message');
+    const replay  = document.getElementById('replay');
+
+    function launchConfetti(){
+      const colors = ['#ff69b4','#ffc0cb','#ff1493','#ff85a2'];
+      const defaults = { spread: 70, startVelocity: 45, gravity: 0.8, ticks: 200, scalar: 0.9, colors };
+      // alguns estouros de diferentes lados
+      confetti({ ...defaults, particleCount: 120, origin: { x: 0.2, y: 0.6 } });
+      confetti({ ...defaults, particleCount: 140, origin: { x: 0.8, y: 0.6 } });
+      setTimeout(()=> confetti({ ...defaults, particleCount: 180, spread: 100, origin: { x: Math.random(), y: 0.4 } }), 150);
+      setTimeout(()=> confetti({ ...defaults, particleCount: 120, spread: 120, origin: { x: Math.random(), y: 0.3 } }), 300);
+    }
+
+    function typeMessage(text){
+      message.textContent = '';
+      message.classList.add('visible');
+      let i = 0;
+      const step = () => {
+        if(i < text.length){
+          message.textContent += text[i++];
+          setTimeout(step, 110);
+        } else {
+          replay.classList.remove('hidden');
+          replay.classList.add('show');
+          replay.disabled = false;
+        }
+      };
+      step();
+    }
+
+    function playSequence(){
+      // estado inicial
+      replay.classList.add('hidden');
+      replay.classList.remove('show');
+      replay.disabled = true;
+      message.classList.remove('visible');
+      message.textContent = '';
+      heart.classList.remove('explode');
+      // pulsa por ~3s
+      heart.classList.add('pulse');
+      setTimeout(() => {
+        // explode
+        heart.classList.remove('pulse');
+        heart.classList.add('explode');
+        launchConfetti();
+        typeMessage('Eu te amo');
+      }, 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', playSequence);
+    replay.addEventListener('click', playSequence);
+    // também permite tocar na tela para repetir
+    document.body.addEventListener('click', (e)=>{
+      if(e.target !== replay && message.textContent){
+        playSequence();
+      }
+    }, {passive:true});
+  </script>
+</body>
+</html>
